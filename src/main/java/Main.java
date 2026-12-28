@@ -1,4 +1,6 @@
 import org.openqa.selenium.By;
+import org.openqa.selenium.PageLoadStrategy;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -8,13 +10,16 @@ import io.github.bonigarcia.wdm.WebDriverManager;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class Main {
 
     private static final int MAX_RUN_MINUTES = 345;
     private static final boolean TODAY_OFF = false;
+    private static final Duration IMPLICIT_WAIT = Duration.ofSeconds(5);
 
     public static void main(String[] args) {
 
@@ -33,33 +38,44 @@ public class Main {
         WebDriverManager.chromedriver().setup();
 
         ChromeOptions options = new ChromeOptions();
+        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         options.addArguments("--headless=new");
         options.addArguments("--no-sandbox");
         options.addArguments("--disable-dev-shm-usage");
         options.addArguments("--disable-gpu");
+        options.addArguments("--disable-extensions");
+        options.addArguments("--disable-background-networking");
+        options.addArguments("--disable-blink-features=AutomationControlled");
+        options.addArguments("--blink-settings=imagesEnabled=false");
         options.addArguments("--window-size=1920,1080");
         options.addArguments("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+
+        Map<String, Object> prefs = new HashMap<>();
+        prefs.put("profile.managed_default_content_settings.images", 2);
+        options.setExperimentalOption("prefs", prefs);
 
         WebDriver driver = new ChromeDriver(options);
         Random random = new Random();
         Instant startTime = Instant.now();
 
         try {
-            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
+            driver.manage().timeouts().implicitlyWait(IMPLICIT_WAIT);
+            driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(25));
+            driver.manage().timeouts().scriptTimeout(Duration.ofSeconds(15));
 
-            driver.get("https://elem.cards/login/");
-            sleep(2000);
+            safeGet(driver, "https://elem.cards/login/");
+            sleep(1000);
 
             // Crash-proof login block
-            List<WebElement> userInputs = driver.findElements(By.name("plogin"));
-            List<WebElement> passInputs = driver.findElements(By.name("ppass"));
-            List<WebElement> submitBtns = driver.findElements(By.cssSelector("input[type='submit']"));
+            List<WebElement> userInputs = findFast(driver, By.name("plogin"));
+            List<WebElement> passInputs = findFast(driver, By.name("ppass"));
+            List<WebElement> submitBtns = findFast(driver, By.cssSelector("input[type='submit']"));
 
             if (!userInputs.isEmpty() && !passInputs.isEmpty() && !submitBtns.isEmpty()) {
                 userInputs.get(0).sendKeys(user);
                 passInputs.get(0).sendKeys(pass);
                 submitBtns.get(0).click();
-                sleep(4000);
+                sleep(2000);
             } else {
                 System.out.println("Could not find login fields. Exiting.");
                 return;
@@ -68,14 +84,14 @@ public class Main {
             // Crash-proof urf.in click with retries
             boolean navigated = false;
             for (int attempt = 1; attempt <= 5; attempt++) {
-                List<WebElement> urfinLinks = driver.findElements(By.cssSelector("a.urfin"));
+                List<WebElement> urfinLinks = findFast(driver, By.cssSelector("a.urfin"));
                 if (!urfinLinks.isEmpty()) {
                     urfinLinks.get(0).click();
                     navigated = true;
-                    sleep(3000);
+                    sleep(1500);
                     break;
                 }
-                sleep(2000);
+                sleep(800);
             }
 
             if (!navigated) {
@@ -98,9 +114,9 @@ public class Main {
                 // -------- Collect attack links first --------
 
                 List<String> attackLinks = new ArrayList<>();
-                List<WebElement> attack0 = driver.findElements(By.cssSelector("a[href*='attack0']"));
-                List<WebElement> attack1 = driver.findElements(By.cssSelector("a[href*='attack1']"));
-                List<WebElement> attack2 = driver.findElements(By.cssSelector("a[href*='attack2']"));
+                List<WebElement> attack0 = findFast(driver, By.cssSelector("a[href*='attack0']"));
+                List<WebElement> attack1 = findFast(driver, By.cssSelector("a[href*='attack1']"));
+                List<WebElement> attack2 = findFast(driver, By.cssSelector("a[href*='attack2']"));
 
                 System.out.println(
                         "attack0: " + attack0.size() +
@@ -108,9 +124,18 @@ public class Main {
                         " | attack2: " + attack2.size()
                 );
 
-                for (WebElement e : attack0) attackLinks.add(e.getAttribute("href"));
-                for (WebElement e : attack1) attackLinks.add(e.getAttribute("href"));
-                for (WebElement e : attack2) attackLinks.add(e.getAttribute("href"));
+                for (WebElement e : attack0) {
+                    String href = e.getAttribute("href");
+                    if (href != null) attackLinks.add(href);
+                }
+                for (WebElement e : attack1) {
+                    String href = e.getAttribute("href");
+                    if (href != null) attackLinks.add(href);
+                }
+                for (WebElement e : attack2) {
+                    String href = e.getAttribute("href");
+                    if (href != null) attackLinks.add(href);
+                }
 
                 if (!attackLinks.isEmpty()) {
                     actionPerformed = true;
@@ -120,27 +145,27 @@ public class Main {
 
                 for (String link : attackLinks) {
                     try {
-                        driver.get(link);
-                        sleep(800);
+                        safeGet(driver, link);
+                        sleep(250);
                     } catch (Exception ignored) {
                     }
                 }
 
                 // -------- Attack button --------
 
-                List<WebElement> attackBtn = driver.findElements(By.xpath("//span[text()='Attack']"));
+                List<WebElement> attackBtn = findFast(driver, By.xpath("//span[text()='Attack']"));
                 if (!attackBtn.isEmpty()) {
                     try {
                         attackBtn.get(0).click();
                         actionPerformed = true;
-                        sleep(1500);
+                        sleep(500);
                     } catch (Exception ignored) {
                     }
                 }
 
                 // -------- Gold attack --------
 
-                List<WebElement> goldAttack = driver.findElements(By.xpath("//span[contains(text(),'Attack now for')]"));
+                List<WebElement> goldAttack = findFast(driver, By.xpath("//span[contains(text(),'Attack now for')]"));
                 if (!goldAttack.isEmpty()) {
                     try {
                         String text = goldAttack.get(0).getText();
@@ -149,11 +174,11 @@ public class Main {
                         if (!number.isEmpty()) {
                             int cost = Integer.parseInt(number);
 
-                            if (cost <= 0) {
+                            if (cost <= 5) {
                                 goldAttack.get(0).click();
-                                sleep(1200);
+                                sleep(400);
 
-                                List<WebElement> yes = driver.findElements(By.xpath("//span[text()='Yes!']"));
+                                List<WebElement> yes = findFast(driver, By.xpath("//span[text()='Yes!']"));
                                 if (!yes.isEmpty()) {
                                     yes.get(0).click();
                                 }
@@ -167,12 +192,12 @@ public class Main {
 
                 // -------- Next button --------
 
-                List<WebElement> nextBtn = driver.findElements(By.xpath("//span[text()='Next']"));
+                List<WebElement> nextBtn = findFast(driver, By.xpath("//span[text()='Next']"));
                 if (!nextBtn.isEmpty()) {
                     try {
                         nextBtn.get(0).click();
                         actionPerformed = true;
-                        sleep(1500);
+                        sleep(500);
                     } catch (Exception ignored) {
                     }
                 }
@@ -187,7 +212,7 @@ public class Main {
                 if (actionPerformed) {
                     consecutiveIdle = 0; // Reset counter if we did something
                     long elapsed = System.currentTimeMillis() - loopStart;
-                    long remaining = 10000 - elapsed;
+                    long remaining = 2500 - elapsed;
 
                     if (remaining > 0) {
                         sleep((int) remaining);
@@ -211,7 +236,7 @@ public class Main {
                     sleep(sleepTimeMs);
                 }
 
-                driver.navigate().refresh();
+                safeRefresh(driver);
             }
 
         } catch (Exception e) {
@@ -220,6 +245,31 @@ public class Main {
             if (driver != null) {
                 driver.quit();
             }
+        }
+    }
+
+    private static List<WebElement> findFast(WebDriver driver, By locator) {
+        driver.manage().timeouts().implicitlyWait(Duration.ZERO);
+        try {
+            return driver.findElements(locator);
+        } finally {
+            driver.manage().timeouts().implicitlyWait(IMPLICIT_WAIT);
+        }
+    }
+
+    private static void safeGet(WebDriver driver, String url) {
+        try {
+            driver.get(url);
+        } catch (TimeoutException e) {
+            System.out.println("Page load timed out (continuing with EAGER DOM): " + url);
+        }
+    }
+
+    private static void safeRefresh(WebDriver driver) {
+        try {
+            driver.navigate().refresh();
+        } catch (TimeoutException e) {
+            System.out.println("Refresh timed out (continuing with EAGER DOM).");
         }
     }
 
