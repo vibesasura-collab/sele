@@ -17,6 +17,7 @@ public class Newone1 {
     private static final int MAX_RUN_MINUTES = 345;
     private static final boolean TODAY_OFF = false;
     private static final int LOOP_INTERVAL_MS = 2000; // 2-second poll rate
+    private static final String BASE_URL = "https://elem.mobi";
 
     public static void main(String[] args) {
 
@@ -57,7 +58,7 @@ public class Newone1 {
             // Speed Optimization 3: Minimal implicit wait so missing elements return immediately
             driver.manage().timeouts().implicitlyWait(Duration.ofMillis(300));
 
-            driver.get("https://elem.cards/login/");
+            driver.get(BASE_URL + "/login/");
 
             // Login Block
             List<WebElement> userInputs = driver.findElements(By.name("plogin"));
@@ -75,8 +76,8 @@ public class Newone1 {
                 }
                 System.out.println("Right after login URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
 
-                if (driver.getCurrentUrl().contains("/login") || driver.getCurrentUrl().contains("/start/")) {
-                    System.out.println("Login did not succeed (landed on " + driver.getCurrentUrl() + "). Check GAME_ID_1 / GAME_PASSWORD_1.");
+                if (driver.getCurrentUrl().contains("/login")) {
+                    System.out.println("Still on /login/. Check GAME_ID_1 / GAME_PASSWORD_1.");
                     return;
                 }
             } else {
@@ -84,15 +85,10 @@ public class Newone1 {
                 return;
             }
 
-            // Go directly to Invasion section without searching for the link
-            driver.get("https://elem.cards/urfin/");
+            // Go directly to Invasion section on the same domain
+            driver.get(BASE_URL + "/urfin/");
             sleep(1000);
             System.out.println("After /urfin/ URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
-
-            if (driver.getCurrentUrl().contains("/login") || driver.getCurrentUrl().contains("/start/")) {
-                System.out.println("Session did not stick on /urfin/ (redirected to " + driver.getCurrentUrl() + "). Exiting.");
-                return;
-            }
 
             // Fast Execution Loop - Executes every 2 seconds
             while (true) {
@@ -103,7 +99,7 @@ public class Newone1 {
                     break;
                 }
 
-                if (driver.getCurrentUrl().contains("/login") || driver.getCurrentUrl().contains("/start/")) {
+                if (driver.getCurrentUrl().contains("/login")) {
                     System.out.println("Session dropped to " + driver.getCurrentUrl() + ". Exiting loop.");
                     break;
                 }
