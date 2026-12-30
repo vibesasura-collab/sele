@@ -22,7 +22,6 @@ public class Newone1 {
     public static void main(String[] args) {
 
         if (TODAY_OFF) {
-            System.out.println("Bot OFF today. Exiting.");
             return;
         }
 
@@ -74,33 +73,27 @@ public class Newone1 {
                 for (int i = 0; i < 10 && driver.getCurrentUrl().contains("/login"); i++) {
                     sleep(500);
                 }
-                System.out.println("Right after login URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
 
                 if (driver.getCurrentUrl().contains("/login")) {
-                    System.out.println("Still on /login/. Check GAME_ID_1 / GAME_PASSWORD_1.");
                     return;
                 }
             } else {
-                System.out.println("Could not find login fields. Exiting.");
                 return;
             }
 
             // Go directly to Invasion section on the same domain
             driver.get(BASE_URL + "/urfin/");
             sleep(1000);
-            System.out.println("After /urfin/ URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
 
             // Fast Execution Loop - Executes every 2 seconds
             while (true) {
                 long loopStart = System.currentTimeMillis();
 
                 if (shouldStopNow(startTime)) {
-                    System.out.println("Stopping now due to runtime limit.");
                     break;
                 }
 
                 if (driver.getCurrentUrl().contains("/login")) {
-                    System.out.println("Session dropped to " + driver.getCurrentUrl() + ". Exiting loop.");
                     break;
                 }
 
@@ -113,12 +106,6 @@ public class Newone1 {
                 List<WebElement> nextBtns = driver.findElements(
                     By.xpath("//a[@href='/urfin/' and contains(@class, 'btn')] | //a[@href='/urfin/']//span[text()='Далее'] | //span[text()='Далее']")
                 );
-
-                String rawText = passNowBtns.isEmpty() ? "" : passNowBtns.get(0).getAttribute("textContent");
-                System.out.println("URL=" + driver.getCurrentUrl()
-                        + " | passBtns=" + passNowBtns.size()
-                        + " | nextBtns=" + nextBtns.size()
-                        + " | rawText='" + (rawText == null ? "" : rawText.trim()) + "'");
 
                 if (!passNowBtns.isEmpty()) {
                     try {
@@ -134,7 +121,6 @@ public class Newone1 {
 
                             if (cost <= 20) {
                                 passBtn.click();
-                                System.out.println("Clicked 'Пройти сразу за " + cost + "'");
                                 sleep(300);
 
                                 // Confirm 'Да!'
@@ -143,25 +129,19 @@ public class Newone1 {
                                 );
                                 if (!yesBtns.isEmpty()) {
                                     yesBtns.get(0).click();
-                                    System.out.println("Clicked 'Да!' confirmation");
                                     sleep(300);
                                 }
-                            } else {
-                                System.out.println("Skipping Pass Now: cost " + cost + " > 20");
                             }
                         }
-                    } catch (Exception e) {
-                        System.out.println("Error processing Пройти сразу за: " + e.getMessage());
+                    } catch (Exception ignored) {
                     }
                 }
 
                 if (!nextBtns.isEmpty()) {
                     try {
                         nextBtns.get(0).click();
-                        System.out.println("Clicked 'Далее' button.");
                         sleep(300);
-                    } catch (Exception e) {
-                        System.out.println("Error clicking Далее button: " + e.getMessage());
+                    } catch (Exception ignored) {
                     }
                 }
 
@@ -176,8 +156,7 @@ public class Newone1 {
                 }
             }
 
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (Exception ignored) {
         } finally {
             if (driver != null) {
                 driver.quit();
