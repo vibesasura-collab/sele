@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class Newone {
+public class Newone1 {
 
     private static final int MAX_RUN_MINUTES = 345;
     private static final boolean TODAY_OFF = false;
