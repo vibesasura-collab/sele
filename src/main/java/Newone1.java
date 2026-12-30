@@ -74,37 +74,9 @@ public class Newone1 {
                 return;
             }
 
-            // Log where we landed after login
-            System.out.println("After login URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
-
-            // Navigate to Invasion section
-            boolean navigated = driver.getCurrentUrl().contains("/urfin/");
-            if (!navigated) {
-                for (int attempt = 1; attempt <= 10; attempt++) {
-                    List<WebElement> urfinLinks = driver.findElements(
-                        By.cssSelector("a.wfb.bttn.urfin, a.urfin, a[href*='/urfin/']")
-                    );
-                    if (!urfinLinks.isEmpty()) {
-                        urfinLinks.get(0).click();
-                        navigated = true;
-                        System.out.println("Clicked Invasion link.");
-                        sleep(1000);
-                        break;
-                    }
-                    sleep(500);
-                }
-            }
-
-            // Fallback: go directly to /urfin/ if the link wasn't visible on the landing page
-            if (!navigated) {
-                System.out.println("Invasion link not found on " + driver.getCurrentUrl() + ". Navigating directly to /urfin/.");
-                driver.get("https://elem.cards/urfin/");
-                sleep(1000);
-                if (driver.getCurrentUrl().contains("/login")) {
-                    System.out.println("Redirected back to login page. Check GAME_ID / GAME_PASSWORD secrets.");
-                    return;
-                }
-            }
+            // Go directly to Invasion section without searching for the link
+            driver.get("https://elem.cards/urfin/");
+            sleep(1000);
 
             // Fast Execution Loop - Executes every 2 seconds
             while (true) {
@@ -115,8 +87,10 @@ public class Newone1 {
                     break;
                 }
 
-                // -------- 1. Check Pass Now Gold Cost (<= 40) --------
-                List<WebElement> passNowBtns = driver.findElements(By.xpath("//a[contains(@href, '/urfin/auto/')]"));
+                // -------- 1. Check Pass Now Gold Cost (<= 20) --------
+                List<WebElement> passNowBtns = driver.findElements(
+                    By.xpath("//a[contains(@href, '/urfin/auto/') and not(contains(@href, '/confirmed/'))]")
+                );
                 if (!passNowBtns.isEmpty()) {
                     try {
                         WebElement passBtn = passNowBtns.get(0);
@@ -131,8 +105,10 @@ public class Newone1 {
                                 System.out.println("Clicked 'Пройти сразу за " + cost + "'");
                                 sleep(300);
 
-                                // Fast Confirm 'Да!'
-                                List<WebElement> yesBtns = driver.findElements(By.xpath("//a[contains(@href, 'confirmed')] | //span[text()='Да!']"));
+                                // Confirm 'Да!'
+                                List<WebElement> yesBtns = driver.findElements(
+                                    By.xpath("//a[contains(@href, '/urfin/auto/') and contains(@href, '/confirmed/')] | //a[contains(@href, 'confirmed')]//span[text()='Да!'] | //span[text()='Да!']")
+                                );
                                 if (!yesBtns.isEmpty()) {
                                     yesBtns.get(0).click();
                                     System.out.println("Clicked 'Да!' confirmation");
@@ -146,7 +122,9 @@ public class Newone1 {
                 }
 
                 // -------- 2. Check Далее Button --------
-                List<WebElement> nextBtns = driver.findElements(By.xpath("//a[contains(@href, '/urfin/')]//span[text()='Далее'] | //span[text()='Далее']"));
+                List<WebElement> nextBtns = driver.findElements(
+                    By.xpath("//a[@href='/urfin/' and contains(@class, 'btn')] | //a[@href='/urfin/']//span[text()='Далее'] | //span[text()='Далее']")
+                );
                 if (!nextBtns.isEmpty()) {
                     try {
                         nextBtns.get(0).click();
