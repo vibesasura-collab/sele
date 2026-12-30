@@ -77,6 +77,7 @@ public class Newone1 {
             // Go directly to Invasion section without searching for the link
             driver.get("https://elem.cards/urfin/");
             sleep(1000);
+            System.out.println("After /urfin/ URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
 
             // Fast Execution Loop - Executes every 2 seconds
             while (true) {
@@ -91,11 +92,26 @@ public class Newone1 {
                 List<WebElement> passNowBtns = driver.findElements(
                     By.xpath("//a[contains(@href, '/urfin/auto/') and not(contains(@href, '/confirmed/'))]")
                 );
+
+                // -------- 2. Check Далее Button --------
+                List<WebElement> nextBtns = driver.findElements(
+                    By.xpath("//a[@href='/urfin/' and contains(@class, 'btn')] | //a[@href='/urfin/']//span[text()='Далее'] | //span[text()='Далее']")
+                );
+
+                String rawText = passNowBtns.isEmpty() ? "" : passNowBtns.get(0).getAttribute("textContent");
+                System.out.println("URL=" + driver.getCurrentUrl()
+                        + " | passBtns=" + passNowBtns.size()
+                        + " | nextBtns=" + nextBtns.size()
+                        + " | rawText='" + (rawText == null ? "" : rawText.trim()) + "'");
+
                 if (!passNowBtns.isEmpty()) {
                     try {
                         WebElement passBtn = passNowBtns.get(0);
                         String text = passBtn.getText();
-                        String number = text.replaceAll("[^0-9]", "");
+                        if (text == null || text.trim().isEmpty()) {
+                            text = passBtn.getAttribute("textContent");
+                        }
+                        String number = text == null ? "" : text.replaceAll("[^0-9]", "");
 
                         if (!number.isEmpty()) {
                             int cost = Integer.parseInt(number);
@@ -114,6 +130,8 @@ public class Newone1 {
                                     System.out.println("Clicked 'Да!' confirmation");
                                     sleep(300);
                                 }
+                            } else {
+                                System.out.println("Skipping Pass Now: cost " + cost + " > 20");
                             }
                         }
                     } catch (Exception e) {
@@ -121,10 +139,6 @@ public class Newone1 {
                     }
                 }
 
-                // -------- 2. Check Далее Button --------
-                List<WebElement> nextBtns = driver.findElements(
-                    By.xpath("//a[@href='/urfin/' and contains(@class, 'btn')] | //a[@href='/urfin/']//span[text()='Далее'] | //span[text()='Далее']")
-                );
                 if (!nextBtns.isEmpty()) {
                     try {
                         nextBtns.get(0).click();
