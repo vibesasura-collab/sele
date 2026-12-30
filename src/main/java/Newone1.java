@@ -68,7 +68,17 @@ public class Newone1 {
                 userInputs.get(0).sendKeys(user);
                 passInputs.get(0).sendKeys(pass);
                 submitBtns.get(0).click();
-                sleep(1000);
+
+                // Wait up to 5s for login redirect to finish
+                for (int i = 0; i < 10 && driver.getCurrentUrl().contains("/login"); i++) {
+                    sleep(500);
+                }
+                System.out.println("Right after login URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
+
+                if (driver.getCurrentUrl().contains("/login") || driver.getCurrentUrl().contains("/start/")) {
+                    System.out.println("Login did not succeed (landed on " + driver.getCurrentUrl() + "). Check GAME_ID_1 / GAME_PASSWORD_1.");
+                    return;
+                }
             } else {
                 System.out.println("Could not find login fields. Exiting.");
                 return;
@@ -79,12 +89,22 @@ public class Newone1 {
             sleep(1000);
             System.out.println("After /urfin/ URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
 
+            if (driver.getCurrentUrl().contains("/login") || driver.getCurrentUrl().contains("/start/")) {
+                System.out.println("Session did not stick on /urfin/ (redirected to " + driver.getCurrentUrl() + "). Exiting.");
+                return;
+            }
+
             // Fast Execution Loop - Executes every 2 seconds
             while (true) {
                 long loopStart = System.currentTimeMillis();
 
                 if (shouldStopNow(startTime)) {
                     System.out.println("Stopping now due to runtime limit.");
+                    break;
+                }
+
+                if (driver.getCurrentUrl().contains("/login") || driver.getCurrentUrl().contains("/start/")) {
+                    System.out.println("Session dropped to " + driver.getCurrentUrl() + ". Exiting loop.");
                     break;
                 }
 
