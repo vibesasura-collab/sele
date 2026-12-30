@@ -74,22 +74,36 @@ public class Newone1 {
                 return;
             }
 
+            // Log where we landed after login
+            System.out.println("After login URL: " + driver.getCurrentUrl() + " | Title: " + driver.getTitle());
+
             // Navigate to Invasion section
-            boolean navigated = false;
-            for (int attempt = 1; attempt <= 5; attempt++) {
-                List<WebElement> urfinLinks = driver.findElements(By.cssSelector("a.urfin, a[href*='/urfin/']"));
-                if (!urfinLinks.isEmpty()) {
-                    urfinLinks.get(0).click();
-                    navigated = true;
-                    sleep(1000);
-                    break;
+            boolean navigated = driver.getCurrentUrl().contains("/urfin/");
+            if (!navigated) {
+                for (int attempt = 1; attempt <= 10; attempt++) {
+                    List<WebElement> urfinLinks = driver.findElements(
+                        By.cssSelector("a.wfb.bttn.urfin, a.urfin, a[href*='/urfin/']")
+                    );
+                    if (!urfinLinks.isEmpty()) {
+                        urfinLinks.get(0).click();
+                        navigated = true;
+                        System.out.println("Clicked Invasion link.");
+                        sleep(1000);
+                        break;
+                    }
+                    sleep(500);
                 }
-                sleep(500);
             }
 
+            // Fallback: go directly to /urfin/ if the link wasn't visible on the landing page
             if (!navigated) {
-                System.out.println("Could not find Invasion link. Exiting.");
-                return;
+                System.out.println("Invasion link not found on " + driver.getCurrentUrl() + ". Navigating directly to /urfin/.");
+                driver.get("https://elem.cards/urfin/");
+                sleep(1000);
+                if (driver.getCurrentUrl().contains("/login")) {
+                    System.out.println("Redirected back to login page. Check GAME_ID / GAME_PASSWORD secrets.");
+                    return;
+                }
             }
 
             // Fast Execution Loop - Executes every 2 seconds
