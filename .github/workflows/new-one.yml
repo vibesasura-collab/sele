@@ -31,4 +31,4 @@ jobs:
         env:
           GAME_ID_MOBI: ${{ secrets.GAME_ID_1 }}
           GAME_PASSWORD_MOBI: ${{ secrets.GAME_PASSWORD_1 }}
-        run: mvn compile exec:java -Dexec.mainClass=newone1
+        run: mvn compile exec:java -Dexec.mainClass=Newone1
