@@ -112,7 +112,7 @@ public class Newone1 {
                         if (!number.isEmpty()) {
                             int cost = Integer.parseInt(number);
 
-                            if (cost <= 10) {
+                            if (cost <= 20) {
                                 passBtn.click();
                                 System.out.println("Clicked 'Пройти сразу за " + cost + "'");
                                 sleep(300);
