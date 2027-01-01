@@ -13,18 +13,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 
 public class Main {
 
     private static final int MAX_RUN_MINUTES = 345;
     private static final boolean TODAY_OFF = false;
     private static final Duration IMPLICIT_WAIT = Duration.ofSeconds(5);
+    private static final int SLEEP_MS = 2000;
 
     public static void main(String[] args) {
 
         if (TODAY_OFF) {
-            System.out.println("Bot OFF today. Exiting.");
             return;
         }
 
@@ -55,7 +54,6 @@ public class Main {
         options.setExperimentalOption("prefs", prefs);
 
         WebDriver driver = new ChromeDriver(options);
-        Random random = new Random();
         Instant startTime = Instant.now();
 
         try {
@@ -64,7 +62,7 @@ public class Main {
             driver.manage().timeouts().scriptTimeout(Duration.ofSeconds(15));
 
             safeGet(driver, "https://elem.cards/login/");
-            sleep(1000);
+            sleep(SLEEP_MS);
 
             // Crash-proof login block
             List<WebElement> userInputs = findFast(driver, By.name("plogin"));
@@ -75,9 +73,8 @@ public class Main {
                 userInputs.get(0).sendKeys(user);
                 passInputs.get(0).sendKeys(pass);
                 submitBtns.get(0).click();
-                sleep(2000);
+                sleep(SLEEP_MS);
             } else {
-                System.out.println("Could not find login fields. Exiting.");
                 return;
             }
 
@@ -88,28 +85,20 @@ public class Main {
                 if (!urfinLinks.isEmpty()) {
                     urfinLinks.get(0).click();
                     navigated = true;
-                    sleep(1500);
+                    sleep(SLEEP_MS);
                     break;
                 }
-                sleep(800);
+                sleep(SLEEP_MS);
             }
 
             if (!navigated) {
-                System.out.println("Could not find a.urfin link. Exiting.");
                 return;
             }
 
-            int consecutiveIdle = 0; // Tracks consecutive loops with no actions
-
             while (true) {
-                long loopStart = System.currentTimeMillis();
-
                 if (shouldStopNow(startTime)) {
-                    System.out.println("Stopping now due to runtime limit.");
                     break;
                 }
-
-                boolean actionPerformed = false;
 
                 // -------- Collect attack links first --------
 
@@ -117,12 +106,6 @@ public class Main {
                 List<WebElement> attack0 = findFast(driver, By.cssSelector("a[href*='attack0']"));
                 List<WebElement> attack1 = findFast(driver, By.cssSelector("a[href*='attack1']"));
                 List<WebElement> attack2 = findFast(driver, By.cssSelector("a[href*='attack2']"));
-
-                System.out.println(
-                        "attack0: " + attack0.size() +
-                        " | attack1: " + attack1.size() +
-                        " | attack2: " + attack2.size()
-                );
 
                 for (WebElement e : attack0) {
                     String href = e.getAttribute("href");
@@ -137,16 +120,12 @@ public class Main {
                     if (href != null) attackLinks.add(href);
                 }
 
-                if (!attackLinks.isEmpty()) {
-                    actionPerformed = true;
-                }
-
                 // -------- Visit each attack --------
 
                 for (String link : attackLinks) {
                     try {
                         safeGet(driver, link);
-                        sleep(250);
+                        sleep(SLEEP_MS);
                     } catch (Exception ignored) {
                     }
                 }
@@ -157,8 +136,7 @@ public class Main {
                 if (!attackBtn.isEmpty()) {
                     try {
                         attackBtn.get(0).click();
-                        actionPerformed = true;
-                        sleep(500);
+                        sleep(SLEEP_MS);
                     } catch (Exception ignored) {
                     }
                 }
@@ -176,14 +154,12 @@ public class Main {
 
                             if (cost <= 5) {
                                 goldAttack.get(0).click();
-                                sleep(400);
+                                sleep(SLEEP_MS);
 
                                 List<WebElement> yes = findFast(driver, By.xpath("//span[text()='Yes!']"));
                                 if (!yes.isEmpty()) {
                                     yes.get(0).click();
                                 }
-
-                                actionPerformed = true;
                             }
                         }
                     } catch (Exception ignored) {
@@ -196,46 +172,16 @@ public class Main {
                 if (!nextBtn.isEmpty()) {
                     try {
                         nextBtn.get(0).click();
-                        actionPerformed = true;
-                        sleep(500);
+                        sleep(SLEEP_MS);
                     } catch (Exception ignored) {
                     }
                 }
 
                 if (shouldStopNow(startTime)) {
-                    System.out.println("Stopping now due to runtime limit.");
                     break;
                 }
 
-                // -------- Dynamic Idle & Sleep Logic --------
-
-                if (actionPerformed) {
-                    consecutiveIdle = 0; // Reset counter if we did something
-                    long elapsed = System.currentTimeMillis() - loopStart;
-                    long remaining = 2500 - elapsed;
-
-                    if (remaining > 0) {
-                        sleep((int) remaining);
-                    }
-                } else {
-                    consecutiveIdle++; // Increase counter if nothing was found
-                    int sleepTimeMs;
-
-                    if (consecutiveIdle >= 2) {
-                        System.out.println("No targets found twice. Sleeping 15-16 minutes...");
-                        int minMs = 15 * 60 * 1000;
-                        int maxMs = 16 * 60 * 1000;
-                        sleepTimeMs = random.nextInt(maxMs - minMs + 1) + minMs;
-                    } else {
-                        System.out.println("No targets or cost > 20. Sleeping 5-6 minutes...");
-                        int minMs = 5 * 60 * 1000;
-                        int maxMs = 6 * 60 * 1000;
-                        sleepTimeMs = random.nextInt(maxMs - minMs + 1) + minMs;
-                    }
-
-                    sleep(sleepTimeMs);
-                }
-
+                sleep(SLEEP_MS);
                 safeRefresh(driver);
             }
 
@@ -261,7 +207,6 @@ public class Main {
         try {
             driver.get(url);
         } catch (TimeoutException e) {
-            System.out.println("Page load timed out (continuing with EAGER DOM): " + url);
         }
     }
 
@@ -269,7 +214,6 @@ public class Main {
         try {
             driver.navigate().refresh();
         } catch (TimeoutException e) {
-            System.out.println("Refresh timed out (continuing with EAGER DOM).");
         }
     }
 
