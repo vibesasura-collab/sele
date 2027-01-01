@@ -152,7 +152,7 @@ public class Main {
                         if (!number.isEmpty()) {
                             int cost = Integer.parseInt(number);
 
-                            if (cost <= 5) {
+                            if (cost <= 10) {
                                 goldAttack.get(0).click();
                                 sleep(SLEEP_MS);
 
